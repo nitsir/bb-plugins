@@ -1,0 +1,51 @@
+{
+  "name": "bb-plugin-thread-cost",
+  "version": "0.1.0",
+  "description": "Shows the Pi cost of the current bb thread (last turn, session total, model calls) above the composer and on sidebar rows.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "bb-plugin"
+  ],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Thread Cost",
+    "description": "Pi cost of the current thread above the composer: last turn, session total, and model calls. Also badges sidebar rows when row metadata is on.",
+    "branding": {
+      "icon": "Receipt"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts",
+    "app": "./app.tsx",
+    "skills": [
+      "skills"
+    ]
+  },
+  "scripts": {
+    "build": "bb plugin build",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "better-sqlite3": "^13.0.3",
+    "hono": "^4.11.9",
+    "cron-parser": "^5.5.0"
+  },
+  "bbMarketplace": {
+    "category": "token-usage-and-limits"
+  }
+}

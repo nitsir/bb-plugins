@@ -1,0 +1,9 @@
+{
+  "$schema": "https://getbb.app/schemas/plugins.schema.json",
+  "schemaVersion": 1,
+  "name": "nitsir-bb-plugins",
+  "plugins": [
+    { "name": "thread-cost", "source": "./plugins/thread-cost" },
+    { "name": "nested-git", "source": "./plugins/nested-git" }
+  ]
+}
