@@ -12,7 +12,9 @@ Last turn: $0.0124 · Session: $0.0432 · 28 calls
   Metadata* is on (tooltip carries the full line).
 
 Amounts use Pi's own recorded `message.usage.cost.total` — never repriced
-from token counts or model price tables:
+from token counts or model price tables, with one exception: Pi-calculated
+calls to the direct DeepSeek provider (`provider: deepseek`) are adjusted
+for DeepSeek's peak/off-peak pricing (see below):
 
 | Display | Meaning |
 |---|---|
@@ -24,6 +26,22 @@ from token counts or model price tables:
 A total is marked approximate when any nonzero part of it was calculated, or
 any call in it has no recorded cost. Threads on other providers render
 nothing.
+
+### DeepSeek off-peak pricing
+
+DeepSeek's direct API bills **off-peak rates at half of peak rates**. Peak
+hours are **01:00–04:00 and 06:00–10:00 UTC, Monday–Friday, excluding Chinese
+public holidays**; all other hours are off-peak, including weekends and
+Chinese public holidays in full.
+
+Pi's model catalog carries only the peak DeepSeek rates, so Pi's calculated
+cost for direct DeepSeek calls is the peak figure. The scanner applies the
+half-price off-peak multiplier to those calls using the assistant message
+timestamp. Provider-confirmed costs (`totalFromProvider: true`) and DeepSeek
+models reached through other providers (e.g. OpenRouter) are left untouched.
+Chinese public holidays for 2024–2027 are embedded from the State Council
+schedules; later years use the UTC weekday windows until the table is
+updated.
 
 ## How it works
 

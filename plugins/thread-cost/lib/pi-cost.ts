@@ -12,6 +12,10 @@ import * as NodeFS from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import type { SessionCost } from "./contract";
+import {
+  DEEPSEEK_PROVIDER_ID,
+  deepSeekPriceMultiplier,
+} from "./deepseek-pricing";
 
 interface Agg {
   calls: number;
@@ -34,10 +38,31 @@ function finiteNonNegative(value: unknown): number | null {
     : null;
 }
 
-function recordCall(agg: Agg, usage: Record<string, unknown>): void {
+interface CallPricingContext {
+  provider: string | null;
+  /** When the request was made (Pi's assistant message timestamp). */
+  timestampMs: number | null;
+}
+
+function parseTimestampMs(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  return null;
+}
+
+function recordCall(
+  agg: Agg,
+  usage: Record<string, unknown>,
+  context: CallPricingContext,
+): void {
   agg.calls += 1;
   const cost = usage.cost;
-  const total =
+  let total =
     typeof cost === "object" && cost !== null
       ? finiteNonNegative((cost as Record<string, unknown>).total)
       : finiteNonNegative(cost);
@@ -45,9 +70,21 @@ function recordCall(agg: Agg, usage: Record<string, unknown>): void {
     agg.unknownCost = true;
     return;
   }
+  const calculatedByPi =
+    typeof cost === "object" && cost !== null
+      ? (cost as Record<string, unknown>).totalFromProvider !== true
+      : true;
+  if (
+    calculatedByPi &&
+    context.provider === DEEPSEEK_PROVIDER_ID &&
+    total > 0
+  ) {
+    // Pi's catalog carries DeepSeek's peak rates; off-peak hours are half.
+    total *= deepSeekPriceMultiplier(context.timestampMs);
+  }
   agg.hasCost = true;
   agg.usd += total;
-  if (total > 0 && (cost as Record<string, unknown>).totalFromProvider !== true) {
+  if (total > 0 && calculatedByPi) {
     agg.estimated = true;
   }
 }
@@ -126,8 +163,13 @@ export function applyRecord(state: FileState, record: unknown): void {
   const usage = message.usage;
   if (typeof usage !== "object" || usage === null) return;
   const usageRecord = usage as Record<string, unknown>;
-  recordCall(state.session, usageRecord);
-  recordCall(state.turn, usageRecord);
+  const context: CallPricingContext = {
+    provider: typeof message.provider === "string" ? message.provider : null,
+    timestampMs:
+      parseTimestampMs(message.timestamp) ?? parseTimestampMs(entry.timestamp),
+  };
+  recordCall(state.session, usageRecord, context);
+  recordCall(state.turn, usageRecord, context);
 }
 
 function toSessionCost(state: FileState): SessionCost {
